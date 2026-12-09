@@ -25,6 +25,15 @@ Alle Dateien müssen zusammen in diesem Ordner bleiben.
 3. Player of the Match (Gold) und Aufbau-Highlight (ruhiges Blau) laufen automatisch, lassen sich aber umstellen.
 4. **Alle Seiten als PNG** → fertiges Karussell (3 Spieler pro Seite).
 
+## Spieler-Stats (einzelner Spieler)
+1. In der Übersicht **Spieler-Stats** öffnen.
+2. **Foto hochladen**, mit Zoom und Verschiebung zurechtrücken. Name und Badge (z. B. „SEASON 2026/27“) eintragen.
+3. Wettbewerbe hinzufügen (max. 4): Tore, Assists, Spiele eintragen. LaLiga und Champions League haben ihr Logo schon,
+   für andere (Copa del Rey, Flagge des Nationalteams) aufs Logo-Feld tippen und ein Bild hochladen – es wird gemerkt.
+4. **Nationalteam:** Haken „Nationalteam“ setzen. Mit „In Summe“ entscheidest du, ob die Länderspiel-Scorer in den grossen
+   Zahlen oben mitzählen. Zählt es mit, heisst der Untertitel automatisch „club + national team“.
+5. **PNG herunterladen**.
+
 ## Dateien
 | Datei | Inhalt |
 |---|---|
@@ -32,6 +41,8 @@ Alle Dateien müssen zusammen in diesem Ordner bleiben.
 | `lineup-generator.html` | Possible/Official-XI-Grafik |
 | `ratings-generator.html` | Player-Ratings-Grafik |
 | `analyse-generator.html` | Spieler-Analyse mit Noten und Texten |
+| `stats-generator.html` | Saison-Stats eines Spielers (Tore/Assists/Spiele pro Wettbewerb) |
+| `comp-logos.js` | Logos LaLiga und Champions League für den Stats-Generator |
 | `player-photos.js` | Offizielle Heim-Fotos (fcbarcelona.com) |
 | `player-photos-away.js` / `player-photos-third.js` | Fotos mit Auswärts- / 3. Trikot (aus `tools\trikot-vorlagen` erzeugt) |
 | `coach-photo.js` | Trainer-Foto |

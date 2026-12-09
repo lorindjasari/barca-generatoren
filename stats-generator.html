@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1230">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LJ Gen">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Spieler-Stats Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1230; --panel:#111a3d; --panel2:#17224d; --line:#26346e;
+    --text:#e8ecf8; --muted:#8e97ba; --yellow:#f7cf3d; --red:#ff5470; --blue:#3b82f6; --green:#3ddc97;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,system-ui,sans-serif}
+  .app{display:grid;grid-template-columns:minmax(340px,520px) 1fr;gap:24px;padding:20px;max-width:1400px;margin:0 auto}
+  @media (max-width:900px){.app{grid-template-columns:1fr;padding:16px}}
+  .editor{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .preview{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:12px;align-items:center}
+  @media (max-width:900px){.preview{position:static;order:-1}}
+  canvas{width:100%;max-width:560px;height:auto;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  summary{cursor:pointer;padding:12px 16px;font-weight:800;letter-spacing:.02em;list-style:none;display:flex;justify-content:space-between}
+  summary::after{content:"▾";color:var(--muted)}
+  details:not([open]) summary::after{content:"▸"}
+  .body{padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+  input[type=text],input[type=number],select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;width:100%}
+  input[type=range]{width:100%}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  button{font:inherit;font-weight:800;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 12px;cursor:pointer}
+  button:hover{border-color:var(--blue)}
+  button.primary{background:var(--yellow);color:#0a1230;border-color:var(--yellow)}
+  button.small{padding:4px 8px;font-size:12px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted)}
+  .warn{font-size:12px;padding:8px 10px;border-radius:8px;background:rgba(247,207,61,.10);border:1px solid rgba(247,207,61,.35);color:#f5e3a0}
+  .toast{min-height:18px;font-size:12px;color:var(--yellow);font-weight:700}
+  .comp{background:var(--panel2);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--line)}
+  .comp .top{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center}
+  .comp .lg{width:44px;height:44px;border-radius:50%;background:#fff center/68% no-repeat;cursor:pointer;border:2px solid #3a4680;display:grid;place-items:center;color:#0a1230;font-weight:900;font-size:10px}
+  .comp .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .comp .nums label{font-size:11px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;gap:3px}
+  .comp .opts{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+  .comp .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .comp .opts input[type=color]{width:28px;height:22px;padding:0;border:none;background:none}
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .totals div{background:var(--panel2);border-radius:10px;padding:8px}
+  .totals b{display:block;font:400 30px/1 "Bebas Neue",Inter,sans-serif;color:var(--text)}
+  .totals div:first-child b{color:var(--yellow)}
+  .totals span{font-size:11px;color:var(--muted);font-weight:700}
+  code{background:#0d1633;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="editor">
+    <div class="btns"><a href="index.html"><button>☰ Übersicht</button></a><a href="lineup-generator.html"><button>Line-up</button></a><a href="ratings-generator.html"><button>Ratings</button></a><a href="analyse-generator.html"><button>Analyse</button></a><button class="primary">Spieler-Stats</button></div>
+
+    <details open>
+      <summary>1 · Spieler &amp; Foto</summary>
+      <div class="body">
+        <div class="btns">
+          <button class="primary" id="photoBtn">Foto hochladen</button>
+          <button id="photoDel">Foto entfernen</button>
+          <input type="file" id="photoIn" accept="image/*" hidden>
+        </div>
+        <div class="hint">Am besten ein Hochformat-Foto (4:5). Text, der unten schon im Foto steht, wird vom dunklen Verlauf überdeckt.</div>
+        <div class="row3">
+          <label class="f">Zoom<input type="range" min="1" max="2" step="0.01" data-r="zoom"></label>
+          <label class="f">Links / Rechts<input type="range" min="-1" max="1" step="0.01" data-r="px"></label>
+          <label class="f">Oben / Unten<input type="range" min="-1" max="1" step="0.01" data-r="py"></label>
+        </div>
+        <label class="f">Badge<input type="text" data-k="badge"></label>
+        <label class="f">Name<input type="text" data-k="name"></label>
+        <div class="row2">
+          <label class="f">Verein<input type="text" data-k="club"></label>
+          <label class="f">Untertitel (leer = automatisch)<input type="text" data-k="subtitle" id="subIn"></label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>2 · Wettbewerbe</summary>
+      <div class="body">
+        <div class="hint">1 bis 4 Wettbewerbe. Klick aufs Logo-Feld, um ein eigenes Logo oder eine Flagge hochzuladen (wird pro Wettbewerb gemerkt). „In Summe“ bestimmt, was in die grossen Zahlen oben einfliesst.</div>
+        <div id="compList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="row2">
+          <select id="addSel"></select>
+          <button id="addBtn">+ Wettbewerb hinzufügen</button>
+        </div>
+        <div id="natWarn" class="warn" hidden></div>
+        <div class="hint" style="margin-top:4px">Summe (wird automatisch berechnet):</div>
+        <div class="totals" id="totals"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>3 · Fusszeile</summary>
+      <div class="body">
+        <label class="f">Quelle<input type="text" data-k="sources"></label>
+        <label class="f">Stand (Datum)<input type="text" data-k="asof"></label>
+      </div>
+    </details>
+  </div>
+
+  <div class="preview">
+    <canvas id="cv" width="1080" height="1350"></canvas>
+    <div class="btns">
+      <button class="primary" id="dlBtn">PNG herunterladen</button>
+      <button id="copyBtn">In Zwischenablage</button>
+      <button id="resetBtn">Neuer Spieler</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script src="brand-logo.js"></script>
+<script src="comp-logos.js"></script>
+<script>
+/* ============================================================
+   KONFIGURATION
+   ============================================================ */
+const C = { navy:'#08102e', card:'rgba(20,32,78,0.94)', white:'#ffffff', yellow:'#ffd23f', muted:'#aab6d7', dim:'#8290b8', divider:'#3a4a7c' };
+const FONT = 'Inter, system-ui, sans-serif', BEBAS = '"Bebas Neue", Inter, sans-serif';
+const W = 1080, H = 1350, M = 60;   // Rand links/rechts
+
+// Vorlagen für Wettbewerbe (Farbe = Kartenrand)
+const PRESETS = {
+  laliga:    { label:'LaLiga',           name:'LALIGA',           color:'#ff6b5e', nat:false },
+  ucl:       { label:'Champions League', name:'CHAMPIONS LEAGUE', color:'#5a8cff', nat:false },
+  copa:      { label:'Copa del Rey',     name:'COPA DEL REY',     color:'#f7cf3d', nat:false },
+  supercopa: { label:'Supercopa',        name:'SUPERCOPA',        color:'#3ddc97', nat:false },
+  nat:       { label:'Nationalmannschaft', name:'BRAZIL',         color:'#3ddc97', nat:true  },
+  custom:    { label:'Eigener Wettbewerb', name:'WETTBEWERB',     color:'#8fb8ff', nat:false },
+};
+const DEFAULT = {
+  badge:'SEASON 2026/27', name:'RAPHINHA', club:'FC Barcelona', subtitle:'',
+  zoom:1, px:0, py:0,
+  comps:[
+    { preset:'laliga', name:'LALIGA', color:'#ff6b5e', nat:false, g:21, a:3, m:15, count:true },
+    { preset:'ucl', name:'CHAMPIONS LEAGUE', color:'#5a8cff', nat:false, g:5, a:0, m:5, count:true },
+  ],
+  sources:'Stats: FotMob, Statshub', asof:'09.12.2026',
+};
+
+/* ============================================================
+   SPEICHER
+   ============================================================ */
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} },
+};
+let S = Object.assign(structuredClone(DEFAULT), LS.get('st_state',{}));
+const save = () => LS.set('st_state', S);
+
+function idb(store){
+  return new Promise(res=>{
+    try{
+      const r=indexedDB.open(store,1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('photos');
+      r.onsuccess=()=>res(r.result); r.onerror=()=>res(null);
+    }catch{ res(null); }
+  });
+}
+async function idbGet(store,key){ const db=await idb(store); if(!db) return null;
+  return new Promise(res=>{ try{ const g=db.transaction('photos').objectStore('photos').get(key); g.onsuccess=()=>res(g.result||null); g.onerror=()=>res(null); }catch{ res(null); } }); }
+async function idbSet(store,key,val){ const db=await idb(store); if(!db) return;
+  return new Promise(res=>{ try{ const t=db.transaction('photos','readwrite'); val==null?t.objectStore('photos').delete(key):t.objectStore('photos').put(val,key); t.oncomplete=()=>res(); t.onerror=()=>res(); }catch{ res(); } }); }
+const DB='stats-generator';
+
+/* ============================================================
+   BILDER
+   ============================================================ */
+let photo=null, brandLogo=null;
+const logoCache={};   // key -> {img, cx, cy}
+function loadImg(url){ return new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=url; }); }
+// optischer Mittelpunkt eines Logos (Mitte aus Rahmen + Schwerpunkt), damit es im Kreis zentriert wirkt
+function logoMetrics(img){
+  const s=Math.min(1,200/Math.max(img.width,img.height)), w=Math.max(1,Math.round(img.width*s)), h=Math.max(1,Math.round(img.height*s));
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(img,0,0,w,h);
+  let d; try{ d=x.getImageData(0,0,w,h).data; }catch{ return {img,cx:.5,cy:.5}; }
+  let n=0,sx=0,sy=0,minX=w,minY=h,maxX=0,maxY=0;
+  for(let yy=0;yy<h;yy++) for(let xx=0;xx<w;xx++){ const i=(yy*w+xx)*4;
+    const ink=d[i+3]>128 && !(d[i]>235&&d[i+1]>235&&d[i+2]>235);
+    if(ink){ n++; sx+=xx; sy+=yy; if(xx<minX)minX=xx; if(xx>maxX)maxX=xx; if(yy<minY)minY=yy; if(yy>maxY)maxY=yy; } }
+  if(!n) return {img,cx:.5,cy:.5,box:[0,0,1,1]};
+  return { img, cx:((minX+maxX)/2+sx/n)/2/w, cy:((minY+maxY)/2+sy/n)/2/h, box:[minX/w,minY/h,(maxX+1)/w,(maxY+1)/h] };
+}
+const logoKey = c => (c.preset==='nat'||c.preset==='custom') ? 'logo:'+c.preset+':'+(c.name||'').trim().toLowerCase() : 'logo:'+c.preset;
+async function ensureLogo(c){
+  const k=logoKey(c); if(k in logoCache) return;
+  logoCache[k]=null;
+  let url=await idbGet(DB,k);
+  if(!url && window.COMP_LOGOS && COMP_LOGOS[c.preset]) url=COMP_LOGOS[c.preset];
+  if(url){ const img=await loadImg(url); if(img) logoCache[k]=logoMetrics(img); }
+  buildComps(); render();
+}
+// Foto verkleinern, bevor es gespeichert wird
+function shrink(file,max,type='image/jpeg'){
+  return new Promise(res=>{ const r=new FileReader(); r.onload=async()=>{ const img=await loadImg(r.result); if(!img) return res(null);
+    const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL(type,0.92)); }; r.readAsDataURL(file); });
+}
+
+/* ============================================================
+   ZEICHNEN
+   ============================================================ */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const counted = () => S.comps.filter(c=>c.count);
+const sum = k => counted().reduce((t,c)=>t+(+c[k]||0),0);
+function autoSubtitle(){
+  const cc=counted(), nat=cc.some(c=>c.nat);
+  let tail = cc.length===0 ? '' : nat ? 'club + national team' : cc.length===1 ? cc[0].name.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()) : 'all competitions';
+  return [S.club,tail].filter(Boolean).join('  ·  ');
+}
+function fitFont(text,weight,size,family,maxW,min=10){
+  let s=size; ctx.font=`${weight} ${s}px ${family}`;
+  while(s>min && ctx.measureText(text).width>maxW){ s-=1; ctx.font=`${weight} ${s}px ${family}`; }
+  return s;
+}
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function shadowText(t,x,y,font,color,blur=14){
+  ctx.save(); ctx.font=font; ctx.fillStyle=color; ctx.shadowColor='rgba(0,0,12,0.75)'; ctx.shadowBlur=blur; ctx.shadowOffsetY=4; ctx.fillText(t,x,y); ctx.restore();
+}
+
+function layout(){
+  const n=Math.max(1,S.comps.length), rows = n===4 ? 2 : 1, perRow = n===4 ? 2 : n;
+  const cardH = rows===2 ? 128 : 145, gapY=14;
+  const blockBottom = 1280, cardsTop = blockBottom - rows*cardH - (rows-1)*gapY;
+  return { n, rows, perRow, cardH, gapY, cardsTop };
+}
+
+function render(){
+  const L=layout();
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=C.navy; ctx.fillRect(0,0,W,H);
+  // Foto (füllt das Bild, Zoom/Verschiebung)
+  if(photo){
+    const s=Math.max(W/photo.width,H/photo.height)*S.zoom, w=photo.width*s, h=photo.height*s;
+    const x=(W-w)/2 + S.px*(w-W)/2, y=(H-h)/2 + S.py*(h-H)/2;
+    ctx.drawImage(photo,x,y,w,h);
+  }else{
+    const g=ctx.createRadialGradient(W*0.55,H*0.35,50,W*0.55,H*0.35,800); g.addColorStop(0,'#1d3aa8'); g.addColorStop(1,C.navy);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.font=`700 30px ${FONT}`; ctx.textAlign='center'; ctx.fillText('Foto hochladen',W/2,H*0.36); ctx.textAlign='left';
+  }
+  // Verlauf unten (deckt alles ab, was im Foto unten steht)
+  const totalsBase = L.cardsTop - 40, totalsTop = totalsBase - 105;
+  const opaque = totalsTop - 15, start = opaque - 320;
+  let g=ctx.createLinearGradient(0,start,0,opaque);
+  for(let i=0;i<=10;i++){ const t=i/10; g.addColorStop(t,`rgba(8,16,46,${Math.pow(t,1.4)})`); }
+  ctx.fillStyle=g; ctx.fillRect(0,start,W,opaque-start); ctx.fillStyle=C.navy; ctx.fillRect(0,opaque,W,H-opaque);
+  // leichter Verlauf oben für Badge und Logo
+  g=ctx.createLinearGradient(0,0,0,210); g.addColorStop(0,'rgba(8,16,46,0.6)'); g.addColorStop(1,'rgba(8,16,46,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,210);
+
+  // Badge
+  if(S.badge){ ctx.font=`800 27px ${FONT}`; const bw=ctx.measureText(S.badge).width;
+    rr(M,56,bw+36,52,9); ctx.fillStyle=C.yellow; ctx.fill(); ctx.fillStyle=C.navy; ctx.textBaseline='middle'; ctx.fillText(S.badge,M+18,83); ctx.textBaseline='alphabetic'; }
+  // LJ-Logo oben rechts
+  if(brandLogo){ const r=58, cx=W-42-r, cy=42+r; ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+    const im=brandLogo, k=1.04*2*r; ctx.drawImage(im,cx-k/2,cy-k/2,k,k); ctx.restore(); }
+
+  // Name + Untertitel
+  const nameBase = totalsTop - 95;
+  const ns=fitFont((S.name||'').toUpperCase(),400,150,BEBAS,W-2*M,60);
+  shadowText((S.name||'').toUpperCase(),M,nameBase,`400 ${ns}px ${BEBAS}`,C.white,18);
+  ctx.font=`600 25px ${FONT}`; ctx.fillStyle=C.muted; ctx.fillText(S.subtitle||autoSubtitle(),M+3,nameBase+38);
+
+  // Summen
+  const tot=[[sum('g'),'GOALS',C.yellow],[sum('a'),'ASSISTS',C.white],[sum('m'),'GAMES',C.white]];
+  const cw=(W-2*M)/3;
+  tot.forEach(([v,lab,c],k)=>{
+    const x=M+k*cw; const vs=String(v);
+    shadowText(vs,x,totalsBase,`400 150px ${BEBAS}`,c,12);
+    ctx.font=`400 150px ${BEBAS}`; const nw=ctx.measureText(vs).width;
+    ctx.font=`800 25px ${FONT}`; ctx.fillStyle = c===C.yellow ? C.yellow : C.muted; ctx.fillText(lab,x+nw+14,totalsBase-6);
+    if(k){ ctx.fillStyle=C.divider; ctx.fillRect(x-20,totalsBase-100,2,100); }
+  });
+
+  // Wettbewerbs-Karten
+  const gapX=20, cardW=(W-2*M-(L.perRow-1)*gapX)/L.perRow;
+  S.comps.forEach((c,i)=>{
+    const row=Math.floor(i/L.perRow), col=i%L.perRow;
+    const x=M+col*(cardW+gapX), y=L.cardsTop+row*(L.cardH+L.gapY);
+    drawCard(c,x,y,cardW,L.cardH,L.perRow>=3);
+  });
+
+  // Fusszeile
+  ctx.font=`500 18px ${FONT}`; ctx.fillStyle=C.dim;
+  ctx.fillText([S.sources,S.badge?S.badge.replace(/^SEASON\s*/i,'Season '):'',S.asof?'as of '+S.asof:''].filter(Boolean).join('  ·  '),M,1320);
+}
+
+function drawLogo(c,cx,cy,r){
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+  const lg=logoCache[logoKey(c)];
+  if(lg){
+    const [bx0,by0,bx1,by1]=lg.box, iw=lg.img.width*(bx1-bx0), ih=lg.img.height*(by1-by0);
+    const s=Math.min(2*r*0.70/iw,2*r*0.70/ih), w=lg.img.width*s, h=lg.img.height*s;
+    ctx.drawImage(lg.img, cx-lg.cx*w, cy-lg.cy*h, w, h);
+  }else{
+    const ab=(c.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+    ctx.fillStyle=C.navy; ctx.font=`900 ${Math.round(r*0.62)}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ab,cx,cy+1); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  }
+}
+
+function drawCard(c,x,y,w,h,narrow){
+  rr(x,y,w,h,17); ctx.fillStyle=C.card; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle=c.color||'#8fb8ff'; ctx.stroke();
+  const name=(c.name||'').toUpperCase();
+  const stats=[[c.g,'GOALS',C.yellow],[c.a,'ASSISTS',C.white],[c.m,'GAMES',C.white]];
+  let rx0, rx1=x+w-15, nameY, numY, labY;
+  if(!narrow){
+    const r=34; drawLogo(c,x+52,y+h/2,r);
+    rx0=x+107; nameY=y+33; numY=y+h-47; labY=y+h-23;
+  }else{
+    const r=20; rx0=x+12; drawLogo(c,x+14+r,y+30,r);
+    nameY=y+37; numY=y+h-35; labY=y+h-13;
+  }
+  // Name (+ Hinweis Nationalteam)
+  const tag = c.nat ? 'NATIONAL TEAM' : '';
+  const nameX0 = narrow ? x+62 : rx0, nameW = (narrow ? x+w-12 : rx1) - nameX0;
+  let ns=fitFont(name,800,18,FONT,nameW,11);
+  ctx.font=`800 ${ns}px ${FONT}`; const nmW=ctx.measureText(name).width;
+  ctx.font=`800 11px ${FONT}`; const tgW = tag ? ctx.measureText(tag).width+14 : 0;
+  const both = tag && nmW+10+tgW<=nameW;
+  const cxName = narrow ? nameX0 : (rx0+rx1)/2 - (both?(nmW+10+tgW)/2:nmW/2);
+  ctx.font=`800 ${ns}px ${FONT}`; ctx.fillStyle='#e1e6f5'; ctx.fillText(name,cxName,nameY);
+  if(both){ const tx=cxName+nmW+10; rr(tx,nameY-14,tgW,18,9); ctx.strokeStyle=c.color; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.font=`800 11px ${FONT}`; ctx.fillStyle=c.color; ctx.fillText(tag,tx+7,nameY-1); }
+  // Zahlen in drei Spalten
+  const colw=(rx1-rx0)/3, numSize = narrow ? 44 : 52, labSize = narrow ? 11 : 13.5;
+  stats.forEach(([v,lab,col],j)=>{
+    const ccx=rx0+colw*j+colw/2;
+    ctx.textAlign='center';
+    ctx.font=`400 ${numSize}px ${BEBAS}`; ctx.fillStyle=col; ctx.fillText(v===''||v==null?'–':String(v),ccx,numY);
+    ctx.font=`700 ${labSize}px ${FONT}`; ctx.fillStyle = col===C.yellow ? C.yellow : C.muted; ctx.fillText(lab,ccx,labY);
+    ctx.textAlign='left';
+    if(j){ ctx.fillStyle=C.divider; ctx.fillRect(rx0+colw*j-1, numY-(narrow?38:50), 1.5, (narrow?52:72)); }
+  });
+}
+
+/* ============================================================
+   EDITOR
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function toast(t){ $('#toast').textContent=t; clearTimeout(toast.t); toast.t=setTimeout(()=>$('#toast').textContent='',2500); }
+function update(){ save(); buildTotals(); render(); }
+
+function buildFields(){
+  document.querySelectorAll('[data-k]').forEach(el=>{ el.value=S[el.dataset.k]??''; el.oninput=()=>{ S[el.dataset.k]=el.value; update(); }; });
+  document.querySelectorAll('[data-r]').forEach(el=>{ el.value=S[el.dataset.r]; el.oninput=()=>{ S[el.dataset.r]=+el.value; update(); }; });
+  $('#subIn').placeholder=autoSubtitle();
+}
+function buildTotals(){
+  $('#totals').innerHTML=[['g','Tore'],['a','Assists'],['m','Spiele']].map(([k,l])=>`<div><b>${sum(k)}</b><span>${l}</span></div>`).join('');
+  $('#subIn').placeholder=autoSubtitle();
+  const nat=S.comps.filter(c=>c.nat), w=$('#natWarn');
+  if(!nat.length){ w.hidden=true; return; }
+  w.hidden=false;
+  w.innerHTML = nat.some(c=>c.count)
+    ? '⚠️ Die Nationalmannschaft zählt in der Summe mit. Der Untertitel lautet deshalb „club + national team“. Achte darauf, dass die Länderspiel-Zahlen denselben Zeitraum abdecken wie die Saison.'
+    : 'ℹ️ Die Nationalmannschaft wird als eigene Karte gezeigt, zählt aber <b>nicht</b> in die grossen Zahlen oben (reine Vereinsbilanz). Haken bei „In Summe“ setzen, wenn sie mitzählen soll.';
+}
+function buildComps(){
+  const box=$('#compList'); box.innerHTML='';
+  S.comps.forEach((c,i)=>{
+    const lg=logoCache[logoKey(c)];
+    const d=document.createElement('div'); d.className='comp'; d.style.borderLeftColor=c.color;
+    const ab=(c.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+    d.innerHTML=`<div class="top">
+        <div class="lg" title="Logo / Flagge hochladen" style="${lg?`background-image:url(${lg.img.src})`:''}">${lg?'':esc(ab)}</div>
+        <input type="text" value="${esc(c.name)}" placeholder="Name">
+        <div class="btns"><button class="small" data-act="up" ${i?'':'disabled'}>↑</button><button class="small" data-act="del">✕</button></div>
+      </div>
+      <div class="nums">
+        <label>Tore<input type="number" min="0" value="${c.g}" data-n="g"></label>
+        <label>Assists<input type="number" min="0" value="${c.a}" data-n="a"></label>
+        <label>Spiele<input type="number" min="0" value="${c.m}" data-n="m"></label>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" data-o="count" ${c.count?'checked':''}> In Summe</label>
+        <label><input type="checkbox" data-o="nat" ${c.nat?'checked':''}> Nationalteam</label>
+        <label>Farbe <input type="color" value="${c.color}"></label>
+        ${lg?'<button class="small" data-act="logoDel">Logo entfernen</button>':''}
+        <input type="file" accept="image/*" hidden>
+      </div>`;
+    const nameIn=d.querySelector('.top input');
+    nameIn.oninput=()=>{ c.name=nameIn.value; update(); };
+    nameIn.onchange=()=>ensureLogo(c);
+    d.querySelectorAll('[data-n]').forEach(el=>el.oninput=()=>{ c[el.dataset.n]=el.value===''?'':+el.value; update(); });
+    d.querySelectorAll('[data-o]').forEach(el=>el.onchange=()=>{ c[el.dataset.o]=el.checked; buildComps(); update(); });
+    d.querySelector('input[type=color]').oninput=e=>{ c.color=e.target.value; d.style.borderLeftColor=c.color; update(); };
+    const fileIn=d.querySelector('input[type=file]');
+    d.querySelector('.lg').onclick=()=>fileIn.click();
+    fileIn.onchange=async()=>{ const f=fileIn.files[0]; if(!f) return; const url=await shrink(f,400,'image/png'); if(!url) return;
+      await idbSet(DB,logoKey(c),url); const img=await loadImg(url); logoCache[logoKey(c)]=img?logoMetrics(img):null; buildComps(); render(); toast('Logo gespeichert ✓'); };
+    d.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+      const a=b.dataset.act;
+      if(a==='del'){ S.comps.splice(i,1); }
+      if(a==='up'){ [S.comps[i-1],S.comps[i]]=[S.comps[i],S.comps[i-1]]; }
+      if(a==='logoDel'){ await idbSet(DB,logoKey(c),null); delete logoCache[logoKey(c)]; await ensureLogo(c); }
+      buildComps(); update();
+    });
+    box.appendChild(d);
+  });
+  $('#addBtn').disabled = S.comps.length>=4;
+}
+function buildAdd(){
+  $('#addSel').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.label)}</option>`).join('');
+  $('#addBtn').onclick=()=>{
+    if(S.comps.length>=4) return toast('Maximal 4 Wettbewerbe');
+    const k=$('#addSel').value, p=PRESETS[k];
+    const c={ preset:k, name:p.name, color:p.color, nat:p.nat, g:0, a:0, m:0, count:!p.nat };
+    S.comps.push(c); ensureLogo(c); buildComps(); update();
+    if(p.nat) toast('Name auf das Land ändern (z. B. SPAIN, ENGLAND) und Flagge hochladen');
+  };
+}
+$('#photoBtn').onclick=()=>$('#photoIn').click();
+$('#photoIn').onchange=async()=>{ const f=$('#photoIn').files[0]; if(!f) return; const url=await shrink(f,1800); if(!url) return;
+  await idbSet(DB,'photo',url); photo=await loadImg(url); S.zoom=1; S.px=0; S.py=0; buildFields(); update(); toast('Foto gespeichert ✓'); };
+$('#photoDel').onclick=async()=>{ await idbSet(DB,'photo',null); photo=null; render(); };
+
+function fileName(){ return 'stats-'+(S.name||'spieler').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png'; }
+function download(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+$('#dlBtn').onclick=()=>cv.toBlob(b=>{ download(b,fileName()); toast('PNG gespeichert ✓'); },'image/png');
+$('#copyBtn').onclick=()=>cv.toBlob(async b=>{
+  try{ await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('In Zwischenablage kopiert ✓'); }
+  catch{ toast('Kopieren nicht möglich – bitte PNG herunterladen'); }
+},'image/png');
+$('#resetBtn').onclick=async()=>{
+  if(!confirm('Neuen Spieler anfangen? Name, Zahlen und Foto werden geleert, die Wettbewerbe bleiben.')) return;
+  S.name=''; S.subtitle=''; S.comps.forEach(c=>{ c.g=0; c.a=0; c.m=0; }); S.zoom=1; S.px=0; S.py=0;
+  await idbSet(DB,'photo',null); photo=null; buildFields(); buildComps(); update();
+};
+
+/* ---------- Start ---------- */
+(async function init(){
+  buildFields(); buildAdd(); buildComps(); buildTotals(); render();
+  if(window.BRAND_LOGO) brandLogo=await loadImg(window.BRAND_LOGO);
+  const own=await idbGet('lineup-generator','__logo'); if(own){ const i=await loadImg(own); if(i) brandLogo=i; }
+  const ph=await idbGet(DB,'photo'); if(ph) photo=await loadImg(ph);
+  await Promise.all(S.comps.map(ensureLogo));
+  try{ await Promise.all(['400 150px "Bebas Neue"','800 27px Inter','600 25px Inter','700 13px Inter'].map(f=>document.fonts.load(f))); }catch{}
+  render(); document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
