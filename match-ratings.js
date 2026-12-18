@@ -2,7 +2,7 @@
 window.MATCH_RATINGS = {
   "matchId": "1000025101",
   "url": "https://www.fotmob.com/matches/real-zaragoza-vs-barcelona/2ebpqc#1000025101",
-  "fetchedAt": "2026-12-16T03:44:17Z",
+  "fetchedAt": "2026-12-18T20:03:47Z",
   "utcDate": "2026-12-15T20:00:00Z",
   "finished": true,
   "league": "Copa del Rey",
@@ -27,7 +27,7 @@ window.MATCH_RATINGS = {
       "shirt": "1",
       "x": 0.5,
       "y": 0.1,
-      "rating": 7.9,
+      "rating": 7.8,
       "potm": false,
       "goals": 0,
       "ownGoals": 0,
@@ -81,7 +81,7 @@ window.MATCH_RATINGS = {
       "shirt": "24",
       "x": 0.625,
       "y": 0.357,
-      "rating": 7.8,
+      "rating": 7.9,
       "potm": false,
       "goals": 0,
       "ownGoals": 0,
@@ -107,7 +107,7 @@ window.MATCH_RATINGS = {
       "yellow": 1,
       "red": 0,
       "subIn": null,
-      "subOut": 83
+      "subOut": 82
     },
     {
       "fotmobId": 614834,
@@ -153,7 +153,7 @@ window.MATCH_RATINGS = {
       "shirt": "6",
       "x": 0.79,
       "y": 0.613,
-      "rating": 7.4,
+      "rating": 7.5,
       "potm": false,
       "goals": 0,
       "ownGoals": 0,
@@ -171,7 +171,7 @@ window.MATCH_RATINGS = {
       "shirt": "14",
       "x": 0.21,
       "y": 0.87,
-      "rating": 7.8,
+      "rating": 7.9,
       "potm": false,
       "goals": 1,
       "ownGoals": 0,
@@ -189,7 +189,7 @@ window.MATCH_RATINGS = {
       "shirt": "9",
       "x": 0.5,
       "y": 0.87,
-      "rating": 9.1,
+      "rating": 9,
       "potm": true,
       "goals": 2,
       "ownGoals": 0,
@@ -207,7 +207,7 @@ window.MATCH_RATINGS = {
       "shirt": "2",
       "x": 0.79,
       "y": 0.87,
-      "rating": 8.6,
+      "rating": 8.5,
       "potm": false,
       "goals": 0,
       "ownGoals": 0,
@@ -306,7 +306,7 @@ window.MATCH_RATINGS = {
       "assists": 0,
       "yellow": 0,
       "red": 0,
-      "subIn": 83,
+      "subIn": 82,
       "subOut": null
     }
   ]
